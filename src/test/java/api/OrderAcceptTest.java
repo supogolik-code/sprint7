@@ -2,6 +2,8 @@ package api;
 
 import client.CourierClient;
 import client.OrderClient;
+import io.qameta.allure.Description;
+import io.qameta.allure.junit4.DisplayName;
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
 import model.Courier;
@@ -15,10 +17,10 @@ import static config.ApiMessages.NOT_FOUND_MESSAGE;
 import static config.ApiMessages.ORDER_ID_DOES_NOT_EXIST;
 import static config.ApiMessages.SEARCH_NOT_ENOUGH_DATA;
 import static config.ApiConfig.BLACK;
-import static config.StatusCodes.BAD_REQUEST;
-import static config.StatusCodes.CREATED;
-import static config.StatusCodes.NOT_FOUND;
-import static config.StatusCodes.OK;
+import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
+import static org.apache.http.HttpStatus.SC_CREATED;
+import static org.apache.http.HttpStatus.SC_NOT_FOUND;
+import static org.apache.http.HttpStatus.SC_OK;
 import static org.hamcrest.Matchers.equalTo;
 
 import java.util.Collections;
@@ -44,6 +46,8 @@ public class OrderAcceptTest {
         }
     }
 
+    @DisplayName("Accept order")
+    @Description("Checks that an existing courier can accept an existing order.")
     @Test
     public void orderCanBeAccepted() {
         createCourierForTest();
@@ -53,10 +57,12 @@ public class OrderAcceptTest {
         orderAccepted = true;
 
         response.then()
-                .statusCode(OK)
+                .statusCode(SC_OK)
                 .body("ok", equalTo(true));
     }
 
+    @DisplayName("Reject accepting order without courier id")
+    @Description("Checks that accepting an order without courier id returns a bad request error.")
     @Test
     public void acceptOrderWithoutCourierIdReturnsBadRequest() {
         createOrderForTest();
@@ -64,11 +70,13 @@ public class OrderAcceptTest {
         Response response = orderClient.acceptOrderWithoutCourierId(orderId);
 
         response.then()
-                .statusCode(BAD_REQUEST)
-                .body("code", equalTo(BAD_REQUEST))
+                .statusCode(SC_BAD_REQUEST)
+                .body("code", equalTo(SC_BAD_REQUEST))
                 .body("message", equalTo(SEARCH_NOT_ENOUGH_DATA));
     }
 
+    @DisplayName("Reject accepting order with wrong courier id")
+    @Description("Checks that accepting an order with a non-existent courier id returns a not found error.")
     @Test
     public void acceptOrderWithWrongCourierIdReturnsNotFound() {
         createOrderForTest();
@@ -76,11 +84,13 @@ public class OrderAcceptTest {
         Response response = orderClient.acceptOrder(orderId, NON_EXISTING_ID);
 
         response.then()
-                .statusCode(NOT_FOUND)
-                .body("code", equalTo(NOT_FOUND))
+                .statusCode(SC_NOT_FOUND)
+                .body("code", equalTo(SC_NOT_FOUND))
                 .body("message", equalTo(COURIER_ID_DOES_NOT_EXIST));
     }
 
+    @DisplayName("Reject accepting order without order id")
+    @Description("Checks that accepting an order without order id returns a not found error.")
     @Test
     public void acceptOrderWithoutOrderIdReturnsNotFound() {
         createCourierForTest();
@@ -88,11 +98,13 @@ public class OrderAcceptTest {
         Response response = orderClient.acceptOrderWithoutOrderId(courierId);
 
         response.then()
-                .statusCode(NOT_FOUND)
-                .body("code", equalTo(NOT_FOUND))
+                .statusCode(SC_NOT_FOUND)
+                .body("code", equalTo(SC_NOT_FOUND))
                 .body("message", equalTo(NOT_FOUND_MESSAGE));
     }
 
+    @DisplayName("Reject accepting order with wrong order id")
+    @Description("Checks that accepting an order with a non-existent order id returns a not found error.")
     @Test
     public void acceptOrderWithWrongOrderIdReturnsNotFound() {
         createCourierForTest();
@@ -100,8 +112,8 @@ public class OrderAcceptTest {
         Response response = orderClient.acceptOrder(NON_EXISTING_ID, courierId);
 
         response.then()
-                .statusCode(NOT_FOUND)
-                .body("code", equalTo(NOT_FOUND))
+                .statusCode(SC_NOT_FOUND)
+                .body("code", equalTo(SC_NOT_FOUND))
                 .body("message", equalTo(ORDER_ID_DOES_NOT_EXIST));
     }
 
@@ -110,11 +122,11 @@ public class OrderAcceptTest {
         Courier courier = TestData.randomCourier();
         courierClient.createCourier(courier)
                 .then()
-                .statusCode(CREATED)
+                .statusCode(SC_CREATED)
                 .body("ok", equalTo(true));
         courierId = courierClient.loginCourier(courier.credentials())
                 .then()
-                .statusCode(OK)
+                .statusCode(SC_OK)
                 .extract()
                 .path("id");
     }
@@ -123,12 +135,12 @@ public class OrderAcceptTest {
     private void createOrderForTest() {
         Response createResponse = orderClient.createOrder(TestData.orderWithColors(Collections.singletonList(BLACK)));
         track = createResponse.then()
-                .statusCode(CREATED)
+                .statusCode(SC_CREATED)
                 .extract()
                 .path("track");
         orderId = orderClient.getOrderByTrack(track)
                 .then()
-                .statusCode(OK)
+                .statusCode(SC_OK)
                 .extract()
                 .path("order.id");
     }

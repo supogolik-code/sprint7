@@ -1,6 +1,8 @@
 package api;
 
 import client.CourierClient;
+import io.qameta.allure.Description;
+import io.qameta.allure.junit4.DisplayName;
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
 import model.Courier;
@@ -11,10 +13,10 @@ import util.TestData;
 
 import static config.ApiMessages.COURIER_ACCOUNT_NOT_FOUND;
 import static config.ApiMessages.COURIER_LOGIN_NOT_ENOUGH_DATA;
-import static config.StatusCodes.BAD_REQUEST;
-import static config.StatusCodes.CREATED;
-import static config.StatusCodes.NOT_FOUND;
-import static config.StatusCodes.OK;
+import static org.apache.http.HttpStatus.SC_BAD_REQUEST;
+import static org.apache.http.HttpStatus.SC_CREATED;
+import static org.apache.http.HttpStatus.SC_NOT_FOUND;
+import static org.apache.http.HttpStatus.SC_OK;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
@@ -29,6 +31,8 @@ public class CourierLoginTest {
         }
     }
 
+    @DisplayName("Login courier")
+    @Description("Checks that an existing courier can log in and the response contains an id.")
     @Test
     public void courierCanLoginAndResponseContainsId() {
         Courier courier = createCourierForTest();
@@ -36,20 +40,24 @@ public class CourierLoginTest {
         Response response = courierClient.loginCourier(courier.credentials());
 
         response.then()
-                .statusCode(OK)
+                .statusCode(SC_OK)
                 .body("id", notNullValue());
     }
 
+    @DisplayName("Reject login without login")
+    @Description("Checks that courier login without login returns a bad request error.")
     @Test
     public void courierLoginWithoutLoginReturnsBadRequest() {
         Response response = courierClient.loginCourier(TestData.loginWithoutLogin());
 
         response.then()
-                .statusCode(BAD_REQUEST)
-                .body("code", equalTo(BAD_REQUEST))
+                .statusCode(SC_BAD_REQUEST)
+                .body("code", equalTo(SC_BAD_REQUEST))
                 .body("message", equalTo(COURIER_LOGIN_NOT_ENOUGH_DATA));
     }
 
+    @DisplayName("Reject login with wrong password")
+    @Description("Checks that courier login with an incorrect password returns a not found error.")
     @Test
     public void courierLoginWithWrongPasswordReturnsNotFound() {
         Courier courier = createCourierForTest();
@@ -58,18 +66,20 @@ public class CourierLoginTest {
         Response response = courierClient.loginCourier(wrongCredentials);
 
         response.then()
-                .statusCode(NOT_FOUND)
-                .body("code", equalTo(NOT_FOUND))
+                .statusCode(SC_NOT_FOUND)
+                .body("code", equalTo(SC_NOT_FOUND))
                 .body("message", equalTo(COURIER_ACCOUNT_NOT_FOUND));
     }
 
+    @DisplayName("Reject login for non-existent courier")
+    @Description("Checks that login with random non-existent courier credentials returns a not found error.")
     @Test
     public void nonExistentCourierCannotLogin() {
         Response response = courierClient.loginCourier(TestData.randomCourierCredentials());
 
         response.then()
-                .statusCode(NOT_FOUND)
-                .body("code", equalTo(NOT_FOUND))
+                .statusCode(SC_NOT_FOUND)
+                .body("code", equalTo(SC_NOT_FOUND))
                 .body("message", equalTo(COURIER_ACCOUNT_NOT_FOUND));
     }
 
@@ -78,11 +88,11 @@ public class CourierLoginTest {
         Courier courier = TestData.randomCourier();
         courierClient.createCourier(courier)
                 .then()
-                .statusCode(CREATED)
+                .statusCode(SC_CREATED)
                 .body("ok", equalTo(true));
         courierId = courierClient.loginCourier(courier.credentials())
                 .then()
-                .statusCode(OK)
+                .statusCode(SC_OK)
                 .extract()
                 .path("id");
         return courier;

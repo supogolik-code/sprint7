@@ -1,6 +1,8 @@
 package api;
 
 import client.OrderClient;
+import io.qameta.allure.Description;
+import io.qameta.allure.junit4.DisplayName;
 import io.restassured.response.Response;
 import org.junit.After;
 import org.junit.Test;
@@ -15,7 +17,7 @@ import java.util.List;
 
 import static config.ApiConfig.BLACK;
 import static config.ApiConfig.GREY;
-import static config.StatusCodes.CREATED;
+import static org.apache.http.HttpStatus.SC_CREATED;
 import static org.hamcrest.Matchers.notNullValue;
 
 @RunWith(Parameterized.class)
@@ -45,12 +47,14 @@ public class OrderCreateTest {
         }
     }
 
+    @DisplayName("Create order with color set")
+    @Description("Checks that an order can be created with one color, two colors, or without colors.")
     @Test
     public void orderCanBeCreatedWithColorSet() {
         Response response = orderClient.createOrder(TestData.orderWithColors(colors));
 
         response.then()
-                .statusCode(CREATED)
+                .statusCode(SC_CREATED)
                 .body("track", notNullValue());
 
         track = response.then()
